@@ -1,0 +1,70 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// Get a free hosted Postgres database in seconds: `npx create-db`
+//npx prisma migrate dev --name added_constraint 
+//    npm i --save-dev prisma@latest                       
+//    npm i @prisma/client@latest
+// npx prisma generate  tells or give update changes in the schema from the local machine to hosted database
+//npx prisma migrate dev --name add_users_table
+//npx prisma migrate dev --name added_other_tables
+  
+generator client {
+  provider = "prisma-client-js"
+   output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+ /// USER  -> MOVIE -> WATCHLIST
+model User {
+  id String @id @default(uuid())
+  name String 
+  email String @unique
+  password String
+
+  createdAt DateTime @default(now())
+
+  //Relations
+  movies Movie[] @relation("MovieCreator")
+  watchlistItems WatchlistItem[]
+}
+
+model Movie {
+  id          String @id @default(uuid())
+  title       String
+  overview    String?
+  releaseYear Int
+  genre       String[]  @default([])
+  runtime     Int?
+  posterUrl   String?
+  createdBy   String
+  createdAt   DateTime @default(now())
+
+  creator User @relation("MovieCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  watchlistItems WatchlistItem[]
+}
+
+model WatchlistItem {
+  id       String @id @default(uuid())
+  userId   String  
+  movieId  String
+  status   WatchlistStatus @default(PLANNED)
+  rating   Int?
+  notes    String? 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  //Relations
+  user User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, movieId])
+}
+ 
+enum WatchlistStatus {
+  PLANNED 
+  WATCHING
+  COMPLETED
+  DROPPED
+}
